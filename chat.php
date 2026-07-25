@@ -1,8 +1,7 @@
 <?php
-// CHANGE THIS to your remote Ollama server IP or domain (e.g., http://192.168.1.50:11434)
-define('OLLAMA_URL', 'http://10.2.0.3:11434');
 
 header('Content-Type: application/json');
+require_once __DIR__ . '/default.php';
 
 // 1. Handle fetching available models
 if (isset($_GET['action']) && $_GET['action'] === 'models') {

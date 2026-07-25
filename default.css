@@ -10,7 +10,12 @@ body {
     color:#cdd6f4;
     min-height:100vh;
     overflow:hidden;
+    font-family: Arial, sans-serif; 
+    margin: 0; 
+    padding: 24px;
 }
+
+
 
 .layout {
     display:flex;
@@ -98,13 +103,6 @@ button {
     padding:8px 12px;
     border-radius:6px;
     cursor:pointer;
-}
-
-button.new-chat-btn {
-    background:#f38ba8;
-    color:#11111b;
-    font-weight:bold;
-    border:none;
 }
 
 button.send-btn {
@@ -281,7 +279,7 @@ textarea:focus {
     }
 
     button.send-btn,
-    button.new-chat-btn,
+    button.danger,
     select {
         width:100%;
     }
@@ -298,4 +296,15 @@ tt,
     font-family: Consolas, "Andale Mono", "Lucida Console", Monaco, "Courier New", monospace;
 }
 
+.wrap { max-width: 960px; margin: 0 auto; }
+.card { background: #11111b; padding: 20px; border-radius: 10px; margin-bottom: 20px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 10px; border-bottom: 1px solid #313244; text-align: left; }
+input, select, button { padding: 8px; border-radius: 6px; border: 1px solid #45475a; background: #313244; color: #fff; }
+button { cursor: pointer; background: #89b4fa; color: #11111b; font-weight: bold; border: none; }
+.danger { background: #f38ba8; }
+.success { color: #a6e3a1; }
+.error { color: #f38ba8; }
+.topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+a { color: #89b4fa; }
 

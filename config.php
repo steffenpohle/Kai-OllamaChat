@@ -2,33 +2,7 @@
 
 header('Content-Type: application/json');
 require_once __DIR__ . '/default.php';
-
-
-
-function readConfig() {
-    if (!file_exists(CONFIG_FILE)) {
-        return ['defaultModel' => ''];
-    }
-
-    $content = file_get_contents(CONFIG_FILE);
-    if ($content === false) {
-        return ['defaultModel' => ''];
-    }
-
-    $data = json_decode($content, true);
-    if (!is_array($data)) {
-        return ['defaultModel' => ''];
-    }
-
-    return [
-        'defaultModel' => isset($data['defaultModel']) ? (string) $data['defaultModel'] : ''
-    ];
-}
-
-function writeConfig($config) {
-    $data = json_encode($config, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-    return file_put_contents(CONFIG_FILE, $data) !== false;
-}
+require_once __DIR__ . '/auth.php';
 
 $action = $_GET['action'] ?? '';
 
