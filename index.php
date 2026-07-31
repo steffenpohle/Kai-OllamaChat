@@ -7,12 +7,17 @@ if (session_status() === PHP_SESSION_NONE) {
 require_once __DIR__ . '/default.php';
 require_once __DIR__ . '/auth.php';
 
+if (!isLoggedIn() && isGuestModeEnabled()) {
+    loginAsGuest();
+}
+
 if (!isLoggedIn()) {
     header('Location: login.php');
     exit;
 }
 
 $authUser = getAuthenticatedUser();
+$isGuestSession = isGuestSession();
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -35,9 +40,12 @@ $authUser = getAuthenticatedUser();
         <div class="chat-header">
             <h2>I'm KaI your - Ollama Chat</h2>
             <div class="controls">
-                <span style="font-size:12px; color:#aaa;">Signed in as <?php echo htmlspecialchars($authUser['username'] ?? ''); ?></span>
+                <span style="font-size:12px; color:#aaa;">Signed in as <?php echo htmlspecialchars(($authUser['username'] ?? 'guest')); ?></span>
                 <?php if (($authUser['role'] ?? 'user') === 'admin'): ?>
                     <a href="useradmin.php" style="color:#89b4fa; text-decoration:none;">User Admin</a>
+                <?php endif; ?>
+                <?php if (isGuestModeEnabled()): ?>
+                    <a href="login.php" style="color:#89b4fa; text-decoration:none;">Login</a>
                 <?php endif; ?>
                 <a href="logout.php" style="color:#f38ba8; text-decoration:none;">Logout</a>
                 <select id="model-select">

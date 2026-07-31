@@ -11,6 +11,12 @@ $errors = [];
 $message = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!empty($_POST['guest']) && isGuestModeEnabled()) {
+        loginAsGuest();
+        header('Location: index.php');
+        exit;
+    }
+
     $username = trim($_POST['username'] ?? '');
     $password = (string) ($_POST['password'] ?? '');
 
@@ -38,7 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-if (isLoggedIn()) {
+if (isLoggedIn() && !isGuestSession()) {
     header('Location: index.php');
     exit;
 }
@@ -65,6 +71,7 @@ if (empty(loadUsers())) {
         label { display: block; margin-top: 12px; font-weight: bold; }
         input { width: 100%; padding: 10px; margin-top: 6px; border-radius: 6px; border: 1px solid #45475a; background: #313244; color: #fff; }
         button { margin-top: 16px; width: 100%; padding: 10px; border: none; border-radius: 6px; background: #89b4fa; color: #11111b; font-weight: bold; cursor: pointer; }
+        .guest-btn { background: #a6e3a1; color: #11111b; }
         .error { color: #f38ba8; margin-top: 12px; }
         .message { color: #a6e3a1; margin-top: 12px; }
         .small { font-size: 0.9rem; color: #999; margin-top: 12px; }
@@ -73,6 +80,12 @@ if (empty(loadUsers())) {
 <body>
     <div class="card">
         <h1>KaI Login</h1>
+        <?php if (isGuestModeEnabled()): ?>
+            <form method="post">
+                <input type="hidden" name="guest" value="1">
+                <button type="submit" class="guest-btn">Continue as Guest</button>
+            </form>
+        <?php endif; ?>
         <form method="post">
             <label for="username">Username</label>
             <input id="username" name="username" required>

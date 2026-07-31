@@ -7,6 +7,34 @@ require_once __DIR__ . '/auth.php';
 requireAuthentication();
 
 $username = getAuthenticatedUsername();
+$action = $_GET['action'] ?? '';
+$defaultModel = getConfiguredDefaultModel();
+
+if (isGuestSession()) {
+    switch ($action) {
+        case 'load-config':
+            echo json_encode(['defaultModel' => $defaultModel]);
+            exit;
+        case 'save-config':
+            echo json_encode(['success' => true, 'defaultModel' => $defaultModel]);
+            exit;
+        case 'list':
+            echo json_encode([]);
+            exit;
+        case 'load':
+            echo json_encode(['error' => 'Guest users do not have saved chats.']);
+            exit;
+        case 'save':
+            echo json_encode(['success' => true, 'id' => '', 'title' => '']);
+            exit;
+        case 'delete':
+            echo json_encode(['success' => true]);
+            exit;
+        default:
+            echo json_encode(['error' => 'Unknown action.']);
+            exit;
+    }
+}
 
 function createTitle($messages) {
     foreach ($messages as $msg) {
@@ -21,12 +49,10 @@ function createTitle($messages) {
     return 'Untitled Chat';
 }
 
-$action = $_GET['action'] ?? '';
 switch ($action) {
     case 'load-config':
-        $config = getUserConfig($username);
         echo json_encode([
-            'defaultModel' => (string) ($config['defaultModel'] ?? '')
+            'defaultModel' => getDefaultModelForUser($username)
         ]);
         exit;
 
@@ -43,7 +69,9 @@ switch ($action) {
         }
 
         $config = getUserConfig($username);
-        $config['defaultModel'] = isset($input['defaultModel']) ? (string) $input['defaultModel'] : '';
+        $config['defaultModel'] = isset($input['defaultModel']) && trim((string) $input['defaultModel']) !== ''
+            ? (string) $input['defaultModel']
+            : getConfiguredDefaultModel();
 
         if (!saveUserConfigData($username, $config)) {
             echo json_encode(['error' => 'Unable to save config.']);
@@ -113,7 +141,9 @@ switch ($action) {
         }
 
         $title = createTitle($messages);
-        $model = isset($input['model']) ? (string) $input['model'] : '';
+        $model = isset($input['model']) && trim((string) $input['model']) !== ''
+            ? (string) $input['model']
+            : getDefaultModelForUser($username);
         $chat = [
             'id' => $id,
             'title' => $title,

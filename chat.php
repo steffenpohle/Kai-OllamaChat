@@ -51,7 +51,9 @@ if (isset($_GET['action']) && $_GET['action'] === 'models') {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $input = json_decode(file_get_contents('php://input'), true);
     
-    $model = $input['model'] ?? 'llama3';
+    $model = isset($input['model']) && trim((string) $input['model']) !== ''
+        ? (string) $input['model']
+        : getConfiguredDefaultModel();
     $messages = $input['messages'] ?? [];
     $username = '';
     if (!empty($_SESSION['auth_user']['username'])) {
