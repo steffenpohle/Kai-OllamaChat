@@ -44,7 +44,7 @@ $isGuestSession = isGuestSession();
                 <?php if (($authUser['role'] ?? 'user') === 'admin'): ?>
                     <a href="useradmin.php" style="color:#89b4fa; text-decoration:none;">User Admin</a>
                 <?php endif; ?>
-                <?php if (isGuestModeEnabled()): ?>
+                <?php if (isGuestModeEnabled() && isGuestSession()): ?>
                     <a href="login.php" style="color:#89b4fa; text-decoration:none;">Login</a>
                 <?php endif; ?>
                 <a href="logout.php" style="color:#f38ba8; text-decoration:none;">Logout</a>
