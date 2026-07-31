@@ -384,6 +384,42 @@ function findUserByEmail($email) {
     return null;
 }
 
+function generateRegistrationCode() {
+    return str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+}
+
+function savePendingRegistration($username, $email, $password, $code) {
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
+
+    $_SESSION['pending_registration'] = [
+        'username' => trim((string) $username),
+        'email' => trim((string) $email),
+        'password' => (string) $password,
+        'code' => (string) $code,
+        'createdAt' => time(),
+    ];
+
+    return true;
+}
+
+function getPendingRegistration() {
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
+
+    return $_SESSION['pending_registration'] ?? null;
+}
+
+function clearPendingRegistration() {
+    if (session_status() === PHP_SESSION_NONE) {
+        session_start();
+    }
+
+    unset($_SESSION['pending_registration']);
+}
+
 function createUser($username, $password, $role = 'user', $email = '') {
     $username = trim((string) $username);
     $email = trim((string) $email);

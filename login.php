@@ -17,30 +17,55 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
-    $username = trim($_POST['username'] ?? '');
-    $password = (string) ($_POST['password'] ?? '');
+    if (($_POST['action'] ?? '') === 'register' && ALLOW_REGISTRATION) {
+        $regUsername = trim((string) ($_POST['register_username'] ?? ''));
+        $regEmail = trim((string) ($_POST['register_email'] ?? ''));
+        $regPassword = (string) ($_POST['register_password'] ?? '');
+        $regConfirmPassword = (string) ($_POST['register_confirm_password'] ?? '');
 
-    if ($username === '' || $password === '') {
-        $errors[] = 'Please enter both username and password.';
-    } else {
-        $user = findUserByUsername($username);
-        if ($user && verifyPassword($password, $user['passwordHash'] ?? '')) {
+        if ($regUsername === '' || $regPassword === '' || $regConfirmPassword === '') {
+            $errors[] = 'Please enter a username and password for registration.';
+        } elseif ($regPassword !== $regConfirmPassword) {
+            $errors[] = 'Passwords do not match.';
+        } elseif (filter_var($regEmail, FILTER_VALIDATE_EMAIL) === false && $regEmail !== '') {
+            $errors[] = 'Please enter a valid email address.';
+        } elseif (createUser($regUsername, $regPassword, 'user', $regEmail)) {
             $_SESSION['auth_user'] = [
-                'username' => $user['username'],
-                'role' => $user['role'] ?? 'user'
+                'username' => $regUsername,
+                'role' => 'user'
             ];
-
-            if (!empty($_POST['remember'])) {
-                setRememberMeCookie($user['username']);
-            } else {
-                clearRememberMeCookie($user['username']);
-            }
 
             header('Location: index.php');
             exit;
+        } else {
+            $errors[] = 'Registration failed. The username or email may already be in use.';
         }
+    } else {
+        $username = trim($_POST['username'] ?? '');
+        $password = (string) ($_POST['password'] ?? '');
 
-        $errors[] = 'Invalid username or password.';
+        if ($username === '' || $password === '') {
+            $errors[] = 'Please enter both username and password.';
+        } else {
+            $user = findUserByUsername($username);
+            if ($user && verifyPassword($password, $user['passwordHash'] ?? '')) {
+                $_SESSION['auth_user'] = [
+                    'username' => $user['username'],
+                    'role' => $user['role'] ?? 'user'
+                ];
+
+                if (!empty($_POST['remember'])) {
+                    setRememberMeCookie($user['username']);
+                } else {
+                    clearRememberMeCookie($user['username']);
+                }
+
+                header('Location: index.php');
+                exit;
+            }
+
+            $errors[] = 'Invalid username or password.';
+        }
     }
 }
 
@@ -87,6 +112,7 @@ if (empty(loadUsers())) {
             </form>
         <?php endif; ?>
         <form method="post">
+            <input type="hidden" name="action" value="login">
             <label for="username">Username</label>
             <input id="username" name="username" required>
 
@@ -100,6 +126,12 @@ if (empty(loadUsers())) {
 
             <button type="submit">Sign in</button>
         </form>
+        <?php if (ALLOW_REGISTRATION): ?>
+            <div class="small" style="margin-top:16px;">No account yet?</div>
+            <div style="margin-top:8px;">
+                <a href="register.php" style="color:#89b4fa; font-weight:bold; text-decoration:none;">Create a new account</a>
+            </div>
+        <?php endif; ?>
         <?php if (!empty($errors)): ?>
             <div class="error">
                 <?php echo htmlspecialchars(implode('<br>', $errors)); ?>
