@@ -52,11 +52,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $errors[] = 'That username or email is already in use.';
             } else {
                 $code = generateRegistrationCode();
-                if (savePendingRegistration($username, $email, $password, $code)) {
+                if (savePendingRegistration($username, $email, $password, $code) && sendRegistrationVerificationEmail($email, $code)) {
                     $message = 'A verification code has been sent to ' . htmlspecialchars($email) . '. Please enter it below.';
-                    $message .= ' (For demo purposes, the code is: ' . htmlspecialchars($code) . ')';
                 } else {
-                    $errors[] = 'Unable to start registration.';
+                    $errors[] = 'Unable to start registration. Please check that your email address is valid and the mail server is configured.';
                 }
             }
         }
