@@ -2,169 +2,118 @@
 
 header('Content-Type: application/json');
 require_once __DIR__ . '/default.php';
+require_once __DIR__ . '/auth.php';
 
-/*----------------------------------------------------------
-  -  Create storage file if necessary
-  ----------------------------------------------------------*/
-if (!file_exists(CHAT_HISTORY_FILE)) {
-    if (@file_put_contents(CHAT_HISTORY_FILE, '') === false) {
-        http_response_code(500);
-        echo json_encode([
-            'error' => 'Cannot create history file.'
-        ]);
-        exit;
-    }
-}
+requireAuthentication();
 
-/*----------------------------------------------------------
-  - Helper
-  ----------------------------------------------------------*/
-function readChats() {
-    $result = [];
-
-    $fp = fopen(CHAT_HISTORY_FILE, 'c+');
-    if (!$fp) {
-        return [];
-    }
-
-    flock($fp, LOCK_SH);
-    while (($line = fgets($fp)) !== false) {
-
-        $line = trim($line);
-        if ($line === '') {
-            continue;
-        }
-
-        $obj = json_decode($line, true);
-        if (is_array($obj)) {
-            $result[] = $obj;
-        }
-    }
-
-    flock($fp, LOCK_UN);
-    fclose($fp);
-
-    return $result;
-}
-
-function writeChats($chats) {
-    $fp = fopen(CHAT_HISTORY_FILE, 'w');
-
-    if (!$fp) {
-        return false;
-    }
-
-    flock($fp, LOCK_EX);
-    foreach ($chats as $chat) {
-        fwrite($fp, json_encode($chat, JSON_UNESCAPED_UNICODE) . PHP_EOL);
-    }
-
-    fflush($fp);
-
-    flock($fp, LOCK_UN);
-    fclose($fp);
-
-    return true;
-}
+$username = getAuthenticatedUsername();
 
 function createTitle($messages) {
     foreach ($messages as $msg) {
         if (($msg['role'] ?? '') === 'user') {
             $title = trim($msg['content']);
             if (mb_strlen($title) > 60) {
-                $title = mb_substr($title, 0, 60) . "...";
+                $title = mb_substr($title, 0, 60) . '...';
             }
             return $title;
         }
     }
-    return "Untitled Chat";
+    return 'Untitled Chat';
 }
-
-/*----------------------------------------------------------
-  - Action
-  ----------------------------------------------------------*/
 
 $action = $_GET['action'] ?? '';
 switch ($action) {
-    /*------------------------------------------------------
-      - LIST
-      ------------------------------------------------------*/
+    case 'load-config':
+        $config = getUserConfig($username);
+        echo json_encode([
+            'defaultModel' => (string) ($config['defaultModel'] ?? '')
+        ]);
+        exit;
+
+    case 'save-config':
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            echo json_encode(['error' => 'POST required.']);
+            exit;
+        }
+
+        $input = json_decode(file_get_contents('php://input'), true);
+        if (!is_array($input)) {
+            echo json_encode(['error' => 'Invalid JSON.']);
+            exit;
+        }
+
+        $config = getUserConfig($username);
+        $config['defaultModel'] = isset($input['defaultModel']) ? (string) $input['defaultModel'] : '';
+
+        if (!saveUserConfigData($username, $config)) {
+            echo json_encode(['error' => 'Unable to save config.']);
+            exit;
+        }
+
+        echo json_encode(['success' => true, 'defaultModel' => $config['defaultModel']]);
+        exit;
+
     case 'list':
-        $chats = readChats();
+        $chats = readUserChat($username);
         $list = [];
         foreach ($chats as $chat) {
             $list[] = [
-                'id' => $chat['id'],
-                'title' => $chat['title'],
-                'created' => $chat['created'],
+                'id' => $chat['id'] ?? '',
+                'title' => $chat['title'] ?? 'Untitled Chat',
+                'created' => $chat['created'] ?? '',
                 'model' => $chat['model'] ?? ''
             ];
         }
 
-        usort($list, function($a, $b) {
+        usort($list, function ($a, $b) {
             return strcmp($b['created'], $a['created']);
         });
 
         echo json_encode($list);
         exit;
 
-    /*------------------------------------------------------
-      - LOAD
-      ------------------------------------------------------*/
     case 'load':
         $id = $_GET['id'] ?? '';
-        if ($id == '') {
-            echo json_encode([
-                'error' => 'Missing id.'
-            ]);
+        if ($id === '') {
+            echo json_encode(['error' => 'Missing id.']);
             exit;
         }
 
-        $chats = readChats();
+        $chats = readUserChat($username);
         foreach ($chats as $chat) {
-            if ($chat['id'] === $id) {
+            if (($chat['id'] ?? '') === $id) {
                 echo json_encode($chat);
                 exit;
             }
         }
-        echo json_encode([
-            'error' => 'Chat not found.'
-        ]);
+        echo json_encode(['error' => 'Chat not found.']);
         exit;
-    /*------------------------------------------------------
-      -  SAVE
-      ------------------------------------------------------*/
+
     case 'save':
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            echo json_encode([
-                'error' => 'POST required.'
-            ]);
+            echo json_encode(['error' => 'POST required.']);
             exit;
         }
 
         $input = json_decode(file_get_contents('php://input'), true);
         if (!is_array($input)) {
-            echo json_encode([
-                'error' => 'Invalid JSON.'
-            ]);
+            echo json_encode(['error' => 'Invalid JSON.']);
             exit;
         }
 
         $messages = $input['messages'] ?? [];
-        if (!is_array($messages) || count($messages) == 0) {
-            echo json_encode([
-                'error' => 'No messages.'
-            ]);
+        if (!is_array($messages) || count($messages) === 0) {
+            echo json_encode(['error' => 'No messages.']);
             exit;
         }
 
         $id = $input['id'] ?? '';
-        if ($id == '') {
+        if ($id === '') {
             $id = uniqid('', true);
         }
 
         $title = createTitle($messages);
-        $model = $input['model'] ?? '';
+        $model = isset($input['model']) ? (string) $input['model'] : '';
         $chat = [
             'id' => $id,
             'title' => $title,
@@ -173,10 +122,10 @@ switch ($action) {
             'messages' => $messages
         ];
 
-        $chats = readChats();
+        $chats = readUserChat($username);
         $found = false;
         foreach ($chats as &$existing) {
-            if ($existing['id'] === $id) {
+            if (($existing['id'] ?? '') === $id) {
                 $existing = $chat;
                 $found = true;
                 break;
@@ -187,10 +136,10 @@ switch ($action) {
             $chats[] = $chat;
         }
 
-        if (!writeChats($chats)) {
-            echo json_encode([
-                'error' => 'Unable to save.'
-            ]);
+        $config = getUserConfig($username);
+        $config['defaultModel'] = $model;
+        if (!saveUserConfigData($username, $config) || !writeUserChat($username, $chats)) {
+            echo json_encode(['error' => 'Unable to save.']);
             exit;
         }
 
@@ -201,40 +150,26 @@ switch ($action) {
         ]);
         exit;
 
-    /*------------------------------------------------------
-      -  DELETE
-      ------------------------------------------------------*/
     case 'delete':
         $id = $_GET['id'] ?? '';
-
-        if ($id == '') {
-            echo json_encode([
-                'error' => 'Missing id.'
-            ]);
+        if ($id === '') {
+            echo json_encode(['error' => 'Missing id.']);
             exit;
         }
 
-        $chats = readChats();
+        $chats = readUserChat($username);
         $newChats = [];
-
         foreach ($chats as $chat) {
-            if ($chat['id'] !== $id) {
+            if (($chat['id'] ?? '') !== $id) {
                 $newChats[] = $chat;
             }
         }
 
-        writeChats($newChats);
-        echo json_encode([
-            'success' => true
-        ]);
+        writeUserChat($username, $newChats);
+        echo json_encode(['success' => true]);
         exit;
-    /*------------------------------------------------------
-      -  DEFAULT
-      ------------------------------------------------------*/
 
     default:
-        echo json_encode([
-            'error' => 'Unknown action.'
-        ]);
+        echo json_encode(['error' => 'Unknown action.']);
         exit;
 }

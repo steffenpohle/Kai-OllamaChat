@@ -11,6 +11,7 @@ requireAuthentication();
 requireAdmin();
 
 $users = loadUsers();
+$previousUsers = $users;
 $errors = [];
 $success = '';
 
@@ -49,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $users[$index]['passwordHash'] = hashPassword($password);
             }
             $users[$index]['role'] = $role;
-            if (saveUsers($users)) {
+            if (saveUsers($users, $previousUsers)) {
                 $success = 'User updated successfully.';
             } else {
                 $errors[] = 'Unable to update user.';
@@ -62,7 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($index >= 0 && isset($users[$index])) {
             unset($users[$index]);
             $users = array_values($users);
-            if (saveUsers($users)) {
+            if (saveUsers($users, $previousUsers)) {
                 $success = 'User deleted successfully.';
             } else {
                 $errors[] = 'Unable to delete user.';

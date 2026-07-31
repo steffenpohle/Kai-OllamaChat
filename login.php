@@ -23,6 +23,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'username' => $user['username'],
                 'role' => $user['role'] ?? 'user'
             ];
+
+            if (!empty($_POST['remember'])) {
+                setRememberMeCookie($user['username']);
+            } else {
+                clearRememberMeCookie($user['username']);
+            }
+
             header('Location: index.php');
             exit;
         }
@@ -36,9 +43,7 @@ if (isLoggedIn()) {
     exit;
 }
 
-if (!file_exists(CONFIG_FILE)) {
-    ensureConfigDirectory();
-}
+ensureConfigDirectory();
 
 if (empty(loadUsers())) {
     $created = createUser('admin', 'changeme', 'admin', 'admin@example.com');
@@ -74,6 +79,11 @@ if (empty(loadUsers())) {
 
             <label for="password">Password</label>
             <input id="password" name="password" type="password" required>
+
+            <label style="font-weight:normal; margin-top:12px;">
+                <input type="checkbox" name="remember" value="1">
+                Remember me on this browser for 30 days
+            </label>
 
             <button type="submit">Sign in</button>
         </form>

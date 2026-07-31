@@ -82,7 +82,7 @@ function appendMessage(role, text) {
 
 async function loadConfig() {
     try {
-        const response = await fetch('config.php?action=load');
+        const response = await fetch('savechat.php?action=load-config');
         const data = await response.json();
         return data.defaultModel || '';
     } catch (err) {
@@ -93,7 +93,7 @@ async function loadConfig() {
 
 async function saveConfig(defaultModel) {
     try {
-        await fetch('config.php?action=save', {
+        await fetch('savechat.php?action=save-config', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ defaultModel })
