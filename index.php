@@ -207,9 +207,26 @@ async function saveChat() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ id: currentChatId, model: modelSelect.value, messages: chatHistory })
         });
-        const result = await response.json();
-        if (result.id) currentChatId = result.id;
-        loadHistory();
+        let result = null;
+        try {
+            result = await response.json();
+        } catch (e) {
+            console.error('Failed to parse save response', e);
+            const text = await response.text();
+            console.error('Raw save response:', text);
+            throw new Error('Save failed: invalid server response');
+        }
+
+        console.debug('Save response:', result);
+        if (result && result.error) {
+            console.error('Save error:', result.error);
+            alert('Chat save failed: ' + result.error);
+            throw new Error(result.error);
+        }
+
+        if (result && result.id) currentChatId = result.id;
+        await loadHistory();
+        return result;
     } catch (err) {
         console.error(err);
     }
